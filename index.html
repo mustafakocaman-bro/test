@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ELA Unit 2 Vocabulary Quiz</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+body { font-family: 'Inter', sans-serif; }
+.fade-in { animation: fadeIn 0.5s ease-in-out; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.correct-anim { animation: pulseGreen 0.5s; }
+.wrong-anim { animation: shake 0.4s; }
+@keyframes pulseGreen { 0% { transform: scale(1); } 50% { transform: scale(1.02); } 100% { transform: scale(1); } }
+@keyframes shake { 0% { transform: translateX(0); } 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-5px); } 100% { transform: translateX(0); } }
+</style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+
+<div class="max-w-2xl w-full bg-white rounded-xl shadow-lg overflow-hidden flex flex-col" style="min-height: 600px;">
+<!-- Header -->
+<div class="bg-indigo-600 p-6 text-white flex justify-between items-center">
+<div>
+<h1 class="text-2xl font-bold">Vocabulary Practice</h1>
+<p class="text-indigo-200 text-sm">Unit 2: Inside Out and Back Again</p>
+</div>
+<div class="text-right">
+<div class="text-3xl font-bold" id="score">0</div>
+<div class="text-xs text-indigo-200">POINTS</div>
+</div>
+</div>
+
+<!-- Progress Bar -->
+<div class="w-full bg-gray-200 h-2">
+<div class="bg-indigo-400 h-2 transition-all duration-300" id="progress-bar" style="width: 0%"></div>
+</div>
+
+<!-- Content Area -->
+<div id="game-container" class="flex-1 p-6 flex flex-col justify-center relative">
+<!-- Start Screen -->
+<div id="start-screen" class="text-center space-y-6 fade-in">
+<div class="text-6xl mb-4">📚</div>
+<h2 class="text-2xl font-bold text-gray-800">Ready to test your knowledge?</h2>
+<p class="text-gray-600">You have 47 vocabulary words to master.</p>
+<button onclick="startGame()" class="px-8 py-3 bg-indigo-600 text-white rounded-full font-semibold shadow-md hover:bg-indigo-700 transition transform hover:scale-105">Start Quiz</button>
+</div>
+
+<!-- Question Screen -->
+<div id="question-screen" class="hidden fade-in h-full flex flex-col">
+<div class="flex justify-between text-sm text-gray-400 mb-4 font-semibold uppercase tracking-wider">
+<span id="q-number">QUESTION 1</span>
+<span id="q-remaining">47 REMAINING</span>
+</div>
+<h3 id="question-text" class="text-xl font-semibold text-gray-800 mb-6 leading-relaxed"></h3>
+<div id="options-container" class="space-y-3 flex-1">
+<!-- Options injected here -->
+</div>
+
+<!-- Feedback Area -->
+<div id="feedback-area" class="hidden mt-4 p-4 rounded-lg border-l-4">
+<h4 id="feedback-title" class="font-bold mb-1"></h4>
+<p id="feedback-text" class="text-sm"></p>
+<button id="next-btn" onclick="nextQuestion()" class="mt-4 w-full py-2 bg-indigo-600 text-white rounded-lg font-semibold hover:bg-indigo-700 transition">Next Question ➔</button>
+</div>
+</div>
+
+<!-- End Screen -->
+<div id="end-screen" class="hidden text-center space-y-6 fade-in">
+<div class="text-6xl mb-4" id="end-emoji">🎉</div>
+<h2 class="text-3xl font-bold text-gray-800">Quiz Complete!</h2>
+<div class="bg-indigo-50 p-6 rounded-lg inline-block">
+<p class="text-gray-500 uppercase text-xs font-bold tracking-wider mb-1">FINAL SCORE</p>
+<p class="text-5xl font-bold text-indigo-600" id="final-score">0/47</p>
+</div>
+<p id="final-message" class="text-gray-600"></p>
+<button onclick="location.reload()" class="px-8 py-3 bg-gray-800 text-white rounded-full font-semibold shadow-md hover:bg-gray-900 transition">You are done 🥀</button>
+</div>
+
+</div>
+</div>
+
+<script>
+// Full Quiz Data
+const questions = [
+{ q: "Which term describes the government’s desire to have a great deal of control over its citizens?", options: [
+{ text: "Universal", correct: false, reason: "Universal means applying to everyone, not a form of governmental control." },
+{ text: "Totalitarianism", correct: true, reason: "Totalitarianism is the system where the government controls nearly all aspects of citizen life." },
+{ text: "Asylum", correct: false, reason: "Asylum is protection granted to a refugee, not the type of government." },
+{ text: "Repatriation", correct: false, reason: "Repatriation is returning to one's home country." },
+{ text: "Goodwill", correct: false, reason: "Goodwill means kindness or friendly attitude." }
+]},
+{ q: "Which adjective means 'applies to everyone or all members of a group; general'?", options: [
+{ text: "Stringent", correct: false, reason: "Stringent means strict." },
+{ text: "Totalitarianism", correct: false, reason: "Totalitarianism is a type of government." },
+{ text: "Universal", correct: true, reason: "Universal means applying to everyone or all members." },
+{ text: "Ethnic", correct: false, reason: "Ethnic describes groups with common origins, not necessarily 'all'." },
+{ text: "Inexorable", correct: false, reason: "Inexorable means impossible to stop." }
+]},
+{ q: "What word means 'impossible to stop or relentless'?", options: [
+{ text: "Compromise", correct: false, reason: "Compromise is an agreement reached by adjustment." },
+{ text: "Stringent", correct: false, reason: "Stringent means strict." },
+{ text: "Inexorable", correct: true, reason: "Inexorable describes something that cannot be stopped." },
+{ text: "Superstitious", correct: false, reason: "Superstitious means believing in unfounded things." },
+{ text: "Malnourished", correct: false, reason: "Malnourished means underfed." }
+]},
+{ q: "Which word is a synonym for 'strict'?", options: [
+{ text: "Swaying", correct: false, reason: "Swaying means moving to and fro." },
+{ text: "Crammed", correct: false, reason: "Crammed means filled by force." },
+{ text: "Stringent", correct: true, reason: "Stringent is the word for strict." },
+{ text: "Aloof", correct: false, reason: "Aloof means emotionally reserved." },
+{ text: "Plausible", correct: false, reason: "Plausible means seeming reasonable." }
+]},
+{ q: "To 'move' from one place to settle in another is to:", options: [
+{ text: "Contort", correct: false, reason: "Contort means twisted in a violent manner." },
+{ text: "Invade", correct: false, reason: "Invade means to enter forcefully." },
+{ text: "Migrate", correct: true, reason: "Migrate means to move from one place to another." },
+{ text: "Spew", correct: false, reason: "Spew means to speak in disgust or vomit." },
+{ text: "Lure", correct: false, reason: "Lure means to attract as a decoy." }
+]},
+{ q: "What is the process of 'moving out' of one's own country or region to settle in another?", options: [
+{ text: "Immigration", correct: false, reason: "Immigration is moving *in*." },
+{ text: "Repatriation", correct: false, reason: "Repatriation is returning to one’s home." },
+{ text: "Emigration", correct: true, reason: "Emigration is the act of moving out (E- prefix)." },
+{ text: "Resettlement", correct: false, reason: "Resettlement is settling in a new country." },
+{ text: "Persecution", correct: false, reason: "Persecution is oppression due to beliefs." }
+]},
+{ q: "The people who are 'emptying out' of an area, often due to danger, are called:", options: [
+{ text: "Evacuees", correct: true, reason: "Evacuees are people who have emptied out of a dangerous area." },
+{ text: "Sponsors", correct: false, reason: "Sponsors are people responsible for others." },
+{ text: "Immigrants", correct: false, reason: "Immigrants are people moving in." },
+{ text: "Remnants", correct: false, reason: "Remnants are remaining parts." },
+{ text: "Rations", correct: false, reason: "Rations are fixed amounts of food." }
+]},
+{ q: "The act of 'moving in' to a new country or region is called:", options: [
+{ text: "Emigration", correct: false, reason: "Emigration is moving out." },
+{ text: "Immigration", correct: true, reason: "Immigration is the act of moving in (Im- prefix)." },
+{ text: "Plight", correct: false, reason: "Plight is an unfortunate situation." },
+{ text: "Repatriation", correct: false, reason: "Repatriation is returning to the original home." },
+{ text: "Migrate", correct: false, reason: "Migrate is the general act of moving." }
+]},
+{ q: "What word means 'being stuck somewhere, often for a long time, with no help'?", options: [
+{ text: "Persecuted", correct: false, reason: "Persecuted means oppressed due to beliefs." },
+{ text: "Evacuated", correct: false, reason: "Evacuated means removed from danger." },
+{ text: "Stranded", correct: true, reason: "Stranded is the state of being stuck without help." },
+{ text: "Idle", correct: false, reason: "Idle means not working or doing nothing." },
+{ text: "Malnourished", correct: false, reason: "Malnourished means underfed." }
+]},
+{ q: "Which word refers to 'fixed daily amounts of food'?", options: [
+{ text: "Rations", correct: true, reason: "Rations are fixed or limited daily amounts of food or supplies." },
+{ text: "Pouches", correct: false, reason: "Pouches are small bags." },
+{ text: "Souvenir", correct: false, reason: "A souvenir is an item kept as a reminder." },
+{ text: "Tangible", correct: false, reason: "Tangible means real and actual." },
+{ text: "Remnant", correct: false, reason: "A remnant is a remaining piece or scrap." }
+]},
+{ q: "An 'object used to represent something' else is a:", options: [
+{ text: "Gesture", correct: false, reason: "A gesture is a movement expressing an idea." },
+{ text: "Symbol", correct: true, reason: "A symbol is an object used to represent an idea, emotion, or concept." },
+{ text: "Souvenir", correct: false, reason: "A souvenir is a reminder of a place or person." },
+{ text: "Remnant", correct: false, reason: "A remnant is a remaining scrap." },
+{ text: "Ration", correct: false, reason: "Ration is a fixed amount of food." }
+]},
+{ q: "Small containers or 'bags' are:", options: [
+{ text: "Pouches", correct: true, reason: "Pouches are small bags." },
+{ text: "Rations", correct: false, reason: "Rations are fixed amounts of food." },
+{ text: "Remnants", correct: false, reason: "Remnants are remaining scraps." },
+{ text: "Goodwill", correct: false, reason: "Goodwill is kindness." },
+{ text: "Souvenirs", correct: false, reason: "Souvenirs are items kept as reminders." }
+]},
+{ q: "The family decided to 'run away from danger'. Which word describes this action?", options: [
+{ text: "Flee", correct: true, reason: "Flee means to run away from a place or situation of danger." },
+{ text: "Persuade", correct: false, reason: "Persuade means to convince." },
+{ text: "Lure", correct: false, reason: "Lure means to attract as a decoy." },
+{ text: "Sway", correct: false, reason: "Sway means to move to and fro." },
+{ text: "Contort", correct: false, reason: "Contort means to twist." }
+]},
+{ q: "Which word means 'unfortunate situation or condition; difficulties'?", options: [
+{ text: "Plight", correct: true, reason: "Plight is an unfortunate or difficult situation." },
+{ text: "Composure", correct: false, reason: "Composure is a calm state of mind." },
+{ text: "Misery", correct: false, reason: "Misery is great distress/unhappiness." },
+{ text: "Solitude", correct: false, reason: "Solitude is the state of being alone." },
+{ text: "Devastation", correct: false, reason: "Devastation is widespread destruction." }
+]},
+{ q: "To be 'oppressed because of religious, ethnic or political beliefs' is to be:", options: [
+{ text: "Swayed", correct: false, reason: "Swayed means moved or swung." },
+{ text: "Persuaded", correct: false, reason: "Persuaded means convinced." },
+{ text: "Persecuted", correct: true, reason: "Persecuted means oppressed due to beliefs." },
+{ text: "Stranded", correct: false, reason: "Stranded means stuck without help." },
+{ text: "Malnourished", correct: false, reason: "Malnourished means underfed." }
+]},
+{ q: "Which word means 'not working, doing nothing'?", options: [
+{ text: "Idle", correct: true, reason: "Idle means not working or doing nothing." },
+{ text: "Aloof", correct: false, reason: "Aloof means emotionally reserved." },
+{ text: "Ponderous", correct: false, reason: "Ponderous means slow and clumsy." },
+{ text: "Tangible", correct: false, reason: "Tangible means real and actual." },
+{ text: "Subtle", correct: false, reason: "Subtle means difficult to perceive." }
+]},
+{ q: "What word describes something that has undergone a process using 'bacteria/mold causing a foul smell'?", options: [
+{ text: "Putrid", correct: false, reason: "Putrid means rotten and foul decay." },
+{ text: "Contorted", correct: false, reason: "Contorted means twisted." },
+{ text: "Fermented", correct: true, reason: "Fermented is the process involving bacteria/mold often resulting in a foul smell (or sometimes a preserving effect)." },
+{ text: "Malnourished", correct: false, reason: "Malnourished means underfed." },
+{ text: "Overburdened", correct: false, reason: "Overburdened means overloaded." }
+]},
+{ q: "Which word means 'rotten and foul decay of an organism'?", options: [
+{ text: "Putrid", correct: true, reason: "Putrid describes rotten and foul decay." },
+{ text: "Fermented", correct: false, reason: "Fermented is the process involving bacteria/mold." },
+{ text: "Unbearable", correct: false, reason: "Unbearable means intolerable." },
+{ text: "Stringent", correct: false, reason: "Stringent means strict." },
+{ text: "Aloof", correct: false, reason: "Aloof means emotionally reserved." }
+]},
+{ q: "What word means a 'calm and peaceful state of mind'?", options: [
+{ text: "Solitude", correct: false, reason: "Solitude is the state of being alone." },
+{ text: "Composure", correct: true, reason: "Composure is a calm and peaceful state of mind, self-control." },
+{ text: "Misery", correct: false, reason: "Misery is great distress." },
+{ text: "Goodwill", correct: false, reason: "Goodwill is kindness." },
+{ text: "Gesture", correct: false, reason: "Gesture is a movement expressing an idea." }
+]},
+{ q: "Which word describes 'a small item as a reminder of someone or someplace'?", options: [
+{ text: "Symbol", correct: false, reason: "A symbol is an object representing something else." },
+{ text: "Remnant", correct: false, reason: "A remnant is a remaining scrap." },
+{ text: "Souvenir", correct: true, reason: "A souvenir is an item kept as a reminder." },
+{ text: "Pouches", correct: false, reason: "Pouches are small bags." },
+{ text: "Tangible", correct: false, reason: "Tangible means real and actual." }
+]},
+{ q: "To 'attract as a decoy' is to:", options: [
+{ text: "Persuade", correct: false, reason: "Persuade means to convince." },
+{ text: "Lure", correct: true, reason: "Lure means to attract as a decoy or enticement." },
+{ text: "Spew", correct: false, reason: "Spew means to speak in disgust or vomit." },
+{ text: "Invade", correct: false, reason: "Invade means to enter forcefully." },
+{ text: "Pounce", correct: false, reason: "Pounce means to seize suddenly." }
+]},
+{ q: "Which adjective means 'real and actual; capable of being touched'?", options: [
+{ text: "Unbearable", correct: false, reason: "Unbearable means intolerable." },
+{ text: "Subtle", correct: false, reason: "Subtle means difficult to perceive." },
+{ text: "Tangible", correct: true, reason: "Tangible means real and actual; touchable." },
+{ text: "Stringent", correct: false, reason: "Stringent means strict." },
+{ text: "Universal", correct: false, reason: "Universal means applying to all." }
+]},
+{ q: "What word means 'a remaining or scrap'?", options: [
+{ text: "Ration", correct: false, reason: "Ration is a fixed amount of food." },
+{ text: "Souvenir", correct: false, reason: "A souvenir is a reminder item." },
+{ text: "Remnant", correct: true, reason: "Remnant is a remaining or scrap piece." },
+{ text: "Pouches", correct: false, reason: "Pouches are bags." },
+{ text: "Symbol", correct: false, reason: "A symbol is an object representing something." }
+]},
+{ q: "A person who is 'responsible for another person or thing' is a:", options: [
+{ text: "Evacuee", correct: false, reason: "An evacuee is someone who has left a dangerous area." },
+{ text: "Refugee", correct: false, reason: "A refugee is someone forced to flee, not a responsible party." },
+{ text: "Sponsor", correct: true, reason: "A sponsor is a person responsible for another or a thing." },
+{ text: "Invader", correct: false, reason: "An invader enters forcefully." },
+{ text: "Persecutor", correct: false, reason: "A persecutor oppresses others." }
+]},
+{ q: "Which word means 'twisted in a violent manner'?", options: [
+{ text: "Swaying", correct: false, reason: "Swaying means moving to and fro." },
+{ text: "Crammed", correct: false, reason: "Crammed means filled by force." },
+{ text: "Contorted", correct: true, reason: "Contorted means twisted in a violent or unnatural way." },
+{ text: "Surging", correct: false, reason: "Surging means a strong forward movement." },
+{ text: "Invaded", correct: false, reason: "Invaded means entered forcefully." }
+]},
+{ q: "Which word is a synonym for 'kindness'?", options: [
+{ text: "Composure", correct: false, reason: "Composure is a calm state of mind." },
+{ text: "Solitude", correct: false, reason: "Solitude is the state of being alone." },
+{ text: "Goodwill", correct: true, reason: "Goodwill means kindness or friendly attitude." },
+{ text: "Misery", correct: false, reason: "Misery is great distress." },
+{ text: "Plight", correct: false, reason: "Plight is an unfortunate situation." }
+]},
+{ q: "To 'speak in disgust or anger; vomit' is to:", options: [
+{ text: "Sway", correct: false, reason: "Sway means to move to and fro." },
+{ text: "Pounce", correct: false, reason: "Pounce means to seize suddenly." },
+{ text: "Spew", correct: true, reason: "Spew means to speak or throw out in a forceful, often disgusted, manner." },
+{ text: "Lure", correct: false, reason: "Lure means to attract as a decoy." },
+{ text: "Flee", correct: false, reason: "Flee means to run away from danger." }
+]},
+{ q: "Which word means 'convince'?", options: [
+{ text: "Persuade", correct: true, reason: "Persuade means to convince or induce to believe something." },
+{ text: "Reiterate", correct: false, reason: "Reiterate means to repeat for emphasis." },
+{ text: "Contort", correct: false, reason: "Contort means to twist." },
+{ text: "Lure", correct: false, reason: "Lure means to attract as a decoy." },
+{ text: "Spew", correct: false, reason: "Spew means to speak in disgust or vomit." }
+]},
+{ q: "What word describes the state of 'being or living alone'?", options: [
+{ text: "Misery", correct: false, reason: "Misery is great distress." },
+{ text: "Aloof", correct: false, reason: "Aloof means emotionally reserved, not necessarily physically alone." },
+{ text: "Composure", correct: false, reason: "Composure is a calm state of mind." },
+{ text: "Solitude", correct: true, reason: "Solitude is the state of being alone or secluded." },
+{ text: "Goodwill", correct: false, reason: "Goodwill means kindness." }
+]},
+{ q: "To 'enter forcefully' is to:", options: [
+{ text: "Flee", correct: false, reason: "Flee means to run away." },
+{ text: "Migrate", correct: false, reason: "Migrate means to move generally." },
+{ text: "Pounce", correct: false, reason: "Pounce means to seize suddenly." },
+{ text: "Invade", correct: true, reason: "Invade means to enter a place or country forcefully and aggressively." },
+{ text: "Sway", correct: false, reason: "Sway means to move to and fro." }
+]},
+{ q: "Which word means 'returning to one’s original home once it is safe to do so'?", options: [
+{ text: "Resettlement", correct: false, reason: "Resettlement is settling in a new country." },
+{ text: "Immigration", correct: false, reason: "Immigration is moving in." },
+{ text: "Repatriation", correct: true, reason: "Repatriation is the process of returning to the place of origin." },
+{ text: "Asylum", correct: false, reason: "Asylum is protection granted by a nation." },
+{ text: "Emigration", correct: false, reason: "Emigration is moving out." }
+]},
+{ q: "What is the process of 'settling in a new country—making a new home'?", options: [
+{ text: "Repatriation", correct: false, reason: "Repatriation is returning to the original home." },
+{ text: "Resettlement", correct: true, reason: "Resettlement is settling in a new place or country." },
+{ text: "Ethnic Cleansing", correct: false, reason: "Ethnic Cleansing is mass expulsion/killing." },
+{ text: "Totalitarianism", correct: false, reason: "Totalitarianism is a form of government." },
+{ text: "Migration", correct: false, reason: "Migration is the general act of moving." }
+]},
+{ q: "Which word means 'removal or taking away of land through damage or destruction'?", options: [
+{ text: "Misery", correct: false, reason: "Misery is great distress." },
+{ text: "Devastation", correct: true, reason: "Devastation is severe and widespread destruction or damage." },
+{ text: "Plight", correct: false, reason: "Plight is an unfortunate situation." },
+{ text: "Pounce", correct: false, reason: "Pounce means to seize suddenly." },
+{ text: "Surging", correct: false, reason: "Surging means a strong forward movement." }
+]},
+{ q: "What word means 'overloaded, too much to deal with'?", options: [
+{ text: "Compromised", correct: false, reason: "Compromised means reached an agreement." },
+{ text: "Overburdened", correct: true, reason: "Overburdened means given too much weight, work, or responsibility to handle." },
+{ text: "Malnourished", correct: false, reason: "Malnourished means underfed." },
+{ text: "Persecuted", correct: false, reason: "Persecuted means oppressed due to beliefs." },
+{ text: "Stranded", correct: false, reason: "Stranded means stuck without help." }
+]},
+{ q: "Which word means 'underfed and/or have improper nutrition'?", options: [
+{ text: "Overburdened", correct: false, reason: "Overburdened means overloaded." },
+{ text: "Putrid", correct: false, reason: "Putrid means rotten and foul." },
+{ text: "Malnourished", correct: true, reason: "Malnourished means suffering from lack of proper nutrition." },
+{ text: "Fermented", correct: false, reason: "Fermented is a process involving bacteria/mold." },
+{ text: "Superstitious", correct: false, reason: "Superstitious means believing in unfounded things." }
+]},
+{ q: "To 'move or swing to and fro' is to be:", options: [
+{ text: "Contorted", correct: false, reason: "Contorted means twisted violently." },
+{ text: "Crammed", correct: false, reason: "Crammed means filled by force." },
+{ text: "Swaying", correct: true, reason: "Swaying means moving back and forth gently; swinging to and fro." },
+{ text: "Surging", correct: false, reason: "Surging means a strong forward movement." },
+{ text: "Pouncing", correct: false, reason: "Pouncing means seizing suddenly." }
+]},
+{ q: "Which word means 'filled or stuffed by force with more than it can easily hold'?", options: [
+{ text: "Overburdened", correct: false, reason: "Overburdened means overloaded with tasks/weight." },
+{ text: "Contorted", correct: false, reason: "Contorted means twisted." },
+{ text: "Crammed", correct: true, reason: "Crammed means filled by force beyond easy capacity." },
+{ text: "Surging", correct: false, reason: "Surging means a strong forward movement." },
+{ text: "Invaded", correct: false, reason: "Invaded means entered forcefully." }
+]},
+{ q: "What word means 'strong forward movement; wavelike'?", options: [
+{ text: "Swaying", correct: false, reason: "Swaying means moving to and fro." },
+{ text: "Crammed", correct: false, reason: "Crammed means filled by force." },
+{ text: "Surging", correct: true, reason: "Surging describes a strong, wavelike forward rush or movement." },
+{ text: "Pouncing", correct: false, reason: "Pouncing means seizing suddenly." },
+{ text: "Invading", correct: false, reason: "Invading means entering forcefully." }
+]},
+{ q: "A 'movement of hand, body or face that expresses an idea, opinion, or emotion' is a:", options: [
+{ text: "Gesture", correct: true, reason: "A gesture is a movement used to express meaning." },
+{ text: "Symbol", correct: false, reason: "A symbol is an object representing something." },
+{ text: "Souvenir", correct: false, reason: "A souvenir is a reminder item." },
+{ text: "Contortion", correct: false, reason: "Contortion is a twisting movement." },
+{ text: "Composure", correct: false, reason: "Composure is a calm state of mind." }
+]},
+{ q: "Which word means 'great mental or emotional distress; extreme unhappiness'?", options: [
+{ text: "Composure", correct: false, reason: "Composure is a calm state of mind." },
+{ text: "Plight", correct: false, reason: "Plight is an unfortunate situation (difficulties)." },
+{ text: "Misery", correct: true, reason: "Misery is the state of great distress and unhappiness." },
+{ text: "Solitude", correct: false, reason: "Solitude is the state of being alone." },
+{ text: "Devastation", correct: false, reason: "Devastation is widespread destruction." }
+]},
+{ q: "To 'come or seize suddenly' is to:", options: [
+{ text: "Lure", correct: false, reason: "Lure means to attract as a decoy." },
+{ text: "Persuade", correct: false, reason: "Persuade means to convince." },
+{ text: "Pounce", correct: true, reason: "Pounce means to spring or swoop suddenly and seize something." },
+{ text: "Flee", correct: false, reason: "Flee means to run away from danger." },
+{ text: "Invade", correct: false, reason: "Invade means to enter forcefully." }
+]},
+{ q: "Which word means 'believing in or influenced by unfounded and untrue things/events'?", options: [
+{ text: "Totalitarianism", correct: false, reason: "Totalitarianism is a form of government." },
+{ text: "Superstitious", correct: true, reason: "Superstitious describes beliefs in unfounded or magical causes/effects." },
+{ text: "Stringent", correct: false, reason: "Stringent means strict." },
+{ text: "Supercilious", correct: false, reason: "Supercilious means behaving as if one is superior to others." },
+{ text: "Universal", correct: false, reason: "Universal means applying to all." }
+]},
+{ q: "Which word is a synonym for 'intolerable, unacceptable'?", options: [
+{ text: "Unbearable", correct: true, reason: "Unbearable means impossible to endure or tolerate." },
+{ text: "Inexorable", correct: false, reason: "Inexorable means impossible to stop." },
+{ text: "Aloof", correct: false, reason: "Aloof means emotionally reserved." },
+{ text: "Plausible", correct: false, reason: "Plausible means seeming reasonable." },
+{ text: "Subtle", correct: false, reason: "Subtle means difficult to perceive." }
+]},
+{ q: "An 'agreement reached by adjustment or accommodations to the opposite idea, side' is a:", options: [
+{ text: "Compromise", correct: true, reason: "A compromise is a settlement reached by mutual concession." },
+{ text: "Repatriation", correct: false, reason: "Repatriation is returning to one's home country." },
+{ text: "Plight", correct: false, reason: "Plight is an unfortunate situation." },
+{ text: "Goodwill", correct: false, reason: "Goodwill means kindness." },
+{ text: "Gesture", correct: false, reason: "Gesture is an expressive movement." }
+]},
+{ q: "Which word is an adjective used to describe large groups of people with 'common religious, tribal, cultural, racial, or national origins'?", options: [
+{ text: "Totalitarian", correct: false, reason: "Totalitarian refers to government control." },
+{ text: "Universal", correct: false, reason: "Universal means applying to all." },
+{ text: "Ethnic", correct: true, reason: "Ethnic describes groups sharing common national, cultural, or racial origins." },
+{ text: "Subtle", correct: false, reason: "Subtle means difficult to perceive." },
+{ text: "Inexorable", correct: false, reason: "Inexorable means impossible to stop." }
+]},
+{ q: "What is the term for 'The mass expulsion or killing of members of an unwanted ethnic or religious group in a society'?", options: [
+{ text: "Totalitarianism", correct: false, reason: "Totalitarianism is a form of government." },
+{ text: "Persecution", correct: false, reason: "Persecution is oppression due to beliefs." },
+{ text: "Ethnic Cleansing", correct: true, reason: "Ethnic Cleansing is the term for the mass expulsion or killing of a group." },
+{ text: "Devastation", correct: false, reason: "Devastation is destruction of land/property." },
+{ text: "Repatriation", correct: false, reason: "Repatriation is returning home." }
+]},
+{ q: "Which word means 'Protection granted by a nation to someone who has left their native country as a political refugee'?", options: [
+{ text: "Resettlement", correct: false, reason: "Resettlement is settling in a new country." },
+{ text: "Asylum", correct: true, reason: "Asylum is the protection granted to a political refugee." },
+{ text: "Immigration", correct: false, reason: "Immigration is moving in." },
+{ text: "Sponsor", correct: false, reason: "A sponsor is a person responsible for another." },
+{ text: "Plight", correct: false, reason: "Plight is an unfortunate situation." }
+]}
+];
+
+let currentQIndex = 0;
+let score = 0;
+let answered = false;
+
+const startScreen = document.getElementById('start-screen');
+const questionScreen = document.getElementById('question-screen');
+const endScreen = document.getElementById('end-screen');
+const questionText = document.getElementById('question-text');
+const optionsContainer = document.getElementById('options-container');
+const feedbackArea = document.getElementById('feedback-area');
+const feedbackTitle = document.getElementById('feedback-title');
+const feedbackText = document.getElementById('feedback-text');
+const scoreDisplay = document.getElementById('score');
+const progressBar = document.getElementById('progress-bar');
+const qNumber = document.getElementById('q-number');
+const qRemaining = document.getElementById('q-remaining');
+
+function startGame() {
+startScreen.classList.add('hidden');
+questionScreen.classList.remove('hidden');
+loadQuestion();
+}
+
+function loadQuestion() {
+answered = false;
+const q = questions[currentQIndex];
+// Update Text
+questionText.innerText = q.q;
+qNumber.innerText = `QUESTION ${currentQIndex + 1}`;
+qRemaining.innerText = `${questions.length - (currentQIndex + 1)} REMAINING`;
+// Reset UI
+feedbackArea.classList.add('hidden');
+optionsContainer.innerHTML = '';
+
+// Update Progress
+const progress = (currentQIndex / questions.length) * 100;
+progressBar.style.width = `${progress}%`;
+
+// Create Options
+q.options.forEach((opt, index) => {
+const btn = document.createElement('button');
+btn.className = "w-full text-left p-4 rounded-lg border-2 border-gray-200 hover:border-indigo-400 hover:bg-indigo-50 transition flex items-center group";
+btn.innerHTML = `
+<span class="w-8 h-8 rounded-full bg-gray-100 text-gray-500 flex items-center justify-center mr-4 font-bold group-hover:bg-indigo-200 group-hover:text-indigo-700 transition">${String.fromCharCode(65 + index)}</span>
+<span class="font-medium text-gray-700 group-hover:text-indigo-900">${opt.text}</span>
+`;
+btn.onclick = () => checkAnswer(opt, btn);
+optionsContainer.appendChild(btn);
+});
+}
+
+function checkAnswer(selectedOption, btnElement) {
+if (answered) return;
+answered = true;
+
+const isCorrect = selectedOption.correct;
+if (isCorrect) {
+score++;
+scoreDisplay.innerText = score;
+btnElement.classList.remove('border-gray-200', 'hover:border-indigo-400', 'hover:bg-indigo-50');
+btnElement.classList.add('bg-green-100', 'border-green-500', 'correct-anim');
+btnElement.querySelector('span:first-child').classList.add('bg-green-500', 'text-white');
+feedbackArea.classList.remove('hidden', 'bg-red-50', 'border-red-500', 'text-red-900');
+feedbackArea.classList.add('bg-green-50', 'border-green-500', 'text-green-900');
+feedbackTitle.innerText = "Correct!";
+} else {
+btnElement.classList.remove('border-gray-200', 'hover:border-indigo-400', 'hover:bg-indigo-50');
+btnElement.classList.add('bg-red-100', 'border-red-500', 'wrong-anim');
+btnElement.querySelector('span:first-child').classList.add('bg-red-500', 'text-white');
+
+// Highlight correct answer
+const allButtons = optionsContainer.children;
+questions[currentQIndex].options.forEach((opt, idx) => {
+if(opt.correct) {
+allButtons[idx].classList.add('bg-green-50', 'border-green-400');
+}
+});
+
+feedbackArea.classList.remove('hidden', 'bg-green-50', 'border-green-500', 'text-green-900');
+feedbackArea.classList.add('bg-red-50', 'border-red-500', 'text-red-900');
+feedbackTitle.innerText = "Incorrect";
+}
+
+feedbackText.innerText = selectedOption.reason;
+feedbackArea.classList.remove('hidden');
+}
+
+function nextQuestion() {
+currentQIndex++;
+if (currentQIndex < questions.length) {
+loadQuestion();
+} else {
+endGame();
+}
+}
+
+function endGame() {
+questionScreen.classList.add('hidden');
+endScreen.classList.remove('hidden');
+document.getElementById('final-score').innerText = `${score}/${questions.length}`;
+const percentage = (score / questions.length) * 100;
+const message = document.getElementById('final-message');
+const emoji = document.getElementById('end-emoji');
+
+if (percentage === 100) {
+message.innerText = "Perfect score! You are a vocabulary master!";
+emoji.innerText = "🏆";
+} else if (percentage >= 80) {
+message.innerText = "Great job! You know your stuff.";
+emoji.innerText = "🌟";
+} else if (percentage >= 60) {
+message.innerText = "Good effort! Keep studying those tricky words.";
+emoji.innerText = "📚";
+} else {
+message.innerText = "You Failed this test, REGGIN.";
+emoji.innerText = "🥀";
+}
+progressBar.style.width = '100%';
+}
+</script>
+</body>
+</html>
